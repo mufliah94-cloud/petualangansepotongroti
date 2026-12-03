@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Media Pembelajaran Interaktif Biologi SMA Kelas XI (Fase F) - Ekspedisi Sepotong Roti: Sistem Pencernaan Manusia">
+    <title>Ekspedisi Sepotong Roti - Game Biologi Kelas XI</title>
+    <!-- Tailwind CSS untuk tata letak responsif dan utilitas modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka untuk nuansa ceria ramah siswa & Plus Jakarta Sans untuk keterbacaan materi -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Pengaturan Font & Gaya Dasar Game */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 50%, #fef3c7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Animasi Karakter & Elemen Interaktif */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.5); }
+            50% { box-shadow: 0 0 0 12px rgba(249, 115, 22, 0); }
+        }
+
+        @keyframes chomp-top {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(18px); }
+        }
+
+        @keyframes chomp-bottom {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-18px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .animate-pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        .chomp-active .jaw-top {
+            animation: chomp-top 0.25s ease-in-out;
+        }
+
+        .chomp-active .jaw-bottom {
+            animation: chomp-bottom 0.25s ease-in-out;
+        }
+
+        /* Tombol bergaya game 3D */
+        .btn-game {
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-game:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        /* Gaya Kartu Pilihan & Pencocokan */
+        .match-card {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .match-card:hover:not(.matched) {
+            transform: translateY(-3px);
+        }
+        .match-card.selected {
+            border-color: #f97316;
+            background-color: #fff7ed;
+            transform: scale(1.03);
+            box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.25);
+        }
+        .match-card.matched {
+            background-color: #dcfce7;
+            border-color: #22c55e;
+            opacity: 0.85;
+            cursor: default;
+        }
+
+        /* Organ SVG Interaktif */
+        .organ-hotspot {
+            cursor: pointer;
+            transition: all 0.25s ease;
+            transform-origin: center;
+        }
+        .organ-hotspot:hover {
+            filter: brightness(1.1) drop-shadow(0 0 8px rgba(234, 88, 12, 0.7));
+            transform: scale(1.03);
+        }
+        .organ-selected {
+            filter: drop-shadow(0 0 10px rgba(220, 38, 38, 0.9));
+            stroke: #dc2626 !important;
+            stroke-width: 4px !important;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #fef3c7; }
+        ::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 4px; }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between">
+
+    <!-- =====================================================================
+         HEADER / HUD (HEADS-UP DISPLAY) - Muncul saat permainan dimulai
+         ===================================================================== -->
+    <header id="game-hud" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-orange-200 shadow-sm px-4 py-2.5">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Info Pemain & Karakter -->
+            <div class="flex items-center gap-2.5">
+                <div id="hud-char-icon" class="w-10 h-10 rounded-full bg-orange-100 border-2 border-orange-400 flex items-center justify-center text-xl shadow-inner">
+                    🍞
+                </div>
+                <div>
+                    <div class="text-xs font-semibold text-orange-600 uppercase tracking-wider">Penjelajah Nutrisi</div>
+                    <div id="hud-player-name" class="font-game font-bold text-slate-800 text-sm sm:text-base leading-tight">Siswa Biologi</div>
+                </div>
+            </div>
+
+            <!-- Peta Progres Organ -->
+            <div class="hidden md:flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">
+                <span id="step-1" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-500 text-white transition-all">1. Mulut</span>
+                <span class="text-slate-400 text-xs">➔</span>
+                <span id="step-2" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-slate-500 transition-all">2. Lambung</span>
+                <span class="text-slate-400 text-xs">➔</span>
+                <span id="step-3" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-slate-500 transition-all">3. Usus Halus</span>
+                <span class="text-slate-400 text-xs">➔</span>
+                <span id="step-4" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-slate-500 transition-all">4. Usus Besar & Klinik</span>
+            </div>
+
+            <!-- Skor, Timer & Kontrol Suara -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-amber-100 border border-amber-300 px-3 py-1 rounded-xl flex items-center gap-1.5">
+                    <span class="text-base">⭐</span>
+                    <span id="hud-score" class="font-game font-bold text-amber-800 text-sm sm:text-base">0</span>
+                </div>
+                <div id="timer-box" class="bg-sky-100 border border-sky-300 px-3 py-1 rounded-xl flex items-center gap-1.5">
+                    <span class="text-base">⏱️</span>
+                    <span id="hud-timer" class="font-game font-bold text-sky-800 text-sm sm:text-base">05:00</span>
+                </div>
+                <button id="btn-sound" onclick="toggleSound()" title="Suara Efek" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 transition">
+                    🔊
+                </button>
+            </div>
+        </div>
+        <!-- Progress Bar Mobile -->
+        <div class="w-full bg-slate-200 h-1.5 mt-2 rounded-full overflow-hidden md:hidden">
+            <div id="mobile-progress-bar" class="bg-orange-500 h-full transition-all duration-500" style="width: 25%"></div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         BANNER UMPAN BALIK BIOLOGIS (POP-UP EDUKATIF)
+         ===================================================================== -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div id="feedback-card" class="bg-white rounded-3xl max-w-md w-full p-6 border-4 shadow-2xl transform transition-all scale-100">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="feedback-icon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+                    🧬
+                </div>
+                <div>
+                    <span id="feedback-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">Info Biologi</span>
+                    <h3 id="feedback-title" class="font-game text-xl font-bold text-slate-800 mt-0.5">Judul Umpan Balik</h3>
+                </div>
+            </div>
+            <p id="feedback-text" class="text-slate-600 text-sm sm:text-base leading-relaxed mb-5 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                Penjelasan ilmiah biologi akan muncul di sini.
+            </p>
+            <button id="feedback-btn" onclick="closeFeedback()" class="btn-game w-full py-3 rounded-2xl font-game font-bold text-white text-base bg-orange-500 hover:bg-orange-600">
+                Lanjutkan Perjalanan ➔
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         KONTEN UTAMA PERMAINAN (CONTAINER LAYAR)
+         ===================================================================== -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+        <div class="max-w-4xl w-full">
+
+            <!-- ***************************************************************
+                 LAYAR 0: MENU UTAMA & PEMILIHAN KARAKTER MAKANAN
+                 *************************************************************** -->
+            <section id="screen-start" class="bg-white rounded-3xl shadow-xl border-2 border-orange-200 p-6 sm:p-8">
+                <div class="text-center max-w-2xl mx-auto mb-6">
+                    <span class="inline-block bg-orange-100 text-orange-700 font-bold text-xs px-3 py-1 rounded-full mb-2 border border-orange-200">
+                        BIOLOGI KELAS XI • FASE F • SISTEM PENCERNAAN
+                    </span>
+                    <h1 class="font-game text-3xl sm:text-5xl font-bold text-orange-600 tracking-tight mb-2">
+                        Ekspedisi Sepotong Roti
+                    </h1>
+                    <p class="text-slate-600 text-sm sm:text-base">
+                        Jadilah molekul makanan! Jelajahi saluran pencernaan manusia dari mulut hingga usus besar, aktifkan enzim yang tepat, dan pecahkan kasus gangguan pencernaan dalam waktu <strong>5 menit</strong>!
+                    </p>
+                </div>
+
+                <!-- Form Nama Siswa -->
+                <div class="max-w-md mx-auto mb-6">
+                    <label for="input-player-name" class="block text-sm font-bold text-slate-700 mb-1.5">
+                        Nama Penjelajah (Siswa):
+                    </label>
+                    <input type="text" id="input-player-name" placeholder="Ketik namamu di sini..." maxlength="25"
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-orange-500 focus:outline-none font-semibold text-slate-800 bg-slate-50 transition">
+                    <p id="name-error" class="hidden text-red-500 text-xs font-semibold mt-1">⚠️ Silakan masukkan namamu terlebih dahulu sebelum memulai!</p>
+                </div>
+
+                <!-- Pilihan Karakter Makanan -->
+                <div class="mb-7">
+                    <h2 class="font-game text-lg font-bold text-center text-slate-700 mb-3">
+                        Pilih Karakter Makanan Favoritmu:
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- Karakter 1: Roti Gandum -->
+                        <div onclick="selectCharacter('roti')" id="char-roti"
+                            class="char-option cursor-pointer rounded-2xl border-3 border-orange-500 bg-orange-50/70 p-4 text-center transition-all hover:shadow-md relative">
+                            <div class="absolute top-2.5 right-2.5 bg-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Dipilih</div>
+                            <div class="text-5xl mb-2 animate-float">🍞</div>
+                            <h3 class="font-game font-bold text-lg text-slate-800">Roti Gandum</h3>
+                            <p class="text-xs font-semibold text-orange-600 mb-2">Kaya Amilum (Karbohidrat)</p>
+                            <p class="text-xs text-slate-600">Mulai dicerna secara kimiawi sejak di rongga mulut oleh enzim ptialin.</p>
+                        </div>
+
+                        <!-- Karakter 2: Burger Keju -->
+                        <div onclick="selectCharacter('burger')" id="char-burger"
+                            class="char-option cursor-pointer rounded-2xl border-2 border-slate-200 bg-white p-4 text-center transition-all hover:border-orange-300 hover:shadow-md relative">
+                            <div class="text-5xl mb-2">🍔</div>
+                            <h3 class="font-game font-bold text-lg text-slate-800">Burger Daging</h3>
+                            <p class="text-xs font-semibold text-rose-600 mb-2">Tinggi Protein & Lemak</p>
+                            <p class="text-xs text-slate-600">Membutuhkan asam lambung (HCl), pepsin, serta empedu untuk emulsi lemak.</p>
+                        </div>
+
+                        <!-- Karakter 3: Apel Segar -->
+                        <div onclick="selectCharacter('apel')" id="char-apel"
+                            class="char-option cursor-pointer rounded-2xl border-2 border-slate-200 bg-white p-4 text-center transition-all hover:border-orange-300 hover:shadow-md relative">
+                            <div class="text-5xl mb-2">🍎</div>
+                            <h3 class="font-game font-bold text-lg text-slate-800">Apel & Sayur</h3>
+                            <p class="text-xs font-semibold text-emerald-600 mb-2">Kaya Serat, Air & Vitamin</p>
+                            <p class="text-xs text-slate-600">Membantu gerak peristaltik usus dan mencegah sembelit di kolon.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Mulai -->
+                <div class="text-center">
+                    <button onclick="startGame()" class="btn-game animate-pulse-glow bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-game font-bold text-lg sm:text-xl px-10 py-4 rounded-2xl inline-flex items-center gap-3">
+                        <span>🚀 Mulai Ekspedisi Pencernaan</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ***************************************************************
+                 ZONA 1: RONGGA MULUT (SIMULASI MENGUNYAH & ENZIM PTIALIN)
+                 *************************************************************** -->
+            <section id="screen-zone-1" class="hidden bg-white rounded-3xl shadow-xl border-2 border-rose-200 p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-rose-600 bg-rose-100 px-3 py-1 rounded-full">Zona 1 • Pintu Gerbang</span>
+                        <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-800 mt-1">Rongga Mulut (Cavum Oris)</h2>
+                    </div>
+                    <div class="text-right text-xs text-slate-500 max-w-xs">
+                        <strong>Misi:</strong> Lakukan pencernaan mekanik & aktifkan pencernaan kimiawi untuk membentuk <em>Bolus</em>!
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <!-- Area Visual Simulasi Mengunyah (SVG Rahang & Gigi) -->
+                    <div class="bg-rose-50 rounded-3xl p-5 border-2 border-rose-200 flex flex-col items-center justify-center relative overflow-hidden">
+                        <div class="text-xs font-bold text-rose-700 mb-2 uppercase tracking-wide">Simulasi Pencernaan Mekanik</div>
+                        
+                        <!-- Ilustrasi SVG Mulut & Gigi -->
+                        <svg id="mouth-svg" viewBox="0 0 260 200" class="w-60 h-48">
+                            <!-- Latar Belakang Rongga Mulut -->
+                            <rect x="20" y="20" width="220" height="160" rx="40" fill="#881337" />
+                            <!-- Lidah -->
+                            <path d="M 55 155 Q 130 120 205 155 Q 190 175 130 175 Q 70 175 55 155 Z" fill="#fb7185" />
+                            
+                            <!-- Rahang Atas & Gigi Atas -->
+                            <g class="jaw-top">
+                                <path d="M 35 30 Q 130 20 225 30 L 215 55 Q 130 48 45 55 Z" fill="#fda4af" />
+                                <rect x="65" y="50" width="22" height="24" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="92" y="50" width="22" height="26" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="119" y="50" width="22" height="26" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="146" y="50" width="22" height="26" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="173" y="50" width="22" height="24" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                            </g>
+
+                            <!-- Karakter Makanan di Tengah Mulut (Mengecil saat dikunyah) -->
+                            <g id="food-bolus-group" transform="translate(130, 102) scale(1)">
+                                <text id="mouth-food-emoji" x="0" y="10" font-size="44" text-anchor="middle">🍞</text>
+                            </g>
+
+                            <!-- Rahang Bawah & Gigi Bawah -->
+                            <g class="jaw-bottom">
+                                <path d="M 45 145 Q 130 152 215 145 L 225 170 Q 130 180 35 170 Z" fill="#fda4af" />
+                                <rect x="65" y="126" width="22" height="24" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="92" y="124" width="22" height="26" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="119" y="124" width="22" height="26" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="146" y="124" width="22" height="26" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                                <rect x="173" y="126" width="22" height="24" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+                            </g>
+                        </svg>
+
+                        <!-- Indikator Kehalusan Makanan -->
+                        <div class="w-full mt-2">
+                            <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+                                <span>Kehalusan Makanan:</span>
+                                <span id="chew-percent">0%</span>
+                            </div>
+                            <div class="w-full bg-rose-200 h-3 rounded-full overflow-hidden">
+                                <div id="chew-bar" class="bg-rose-600 h-full transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <button id="btn-chew" onclick="chewFood()" class="btn-game mt-4 bg-rose-600 hover:bg-rose-700 text-white font-game font-bold px-6 py-3 rounded-2xl w-full flex items-center justify-center gap-2">
+                            <span>🦷 Klik Berulang untuk Mengunyah! (0/8)</span>
+                        </button>
+                    </div>
+
+                    <!-- Area Tantangan Kimiawi & Katup Epiglotis -->
+                    <div class="space-y-5">
+                        <!-- Langkah 1B: Pilih Enzim Saliva -->
+                        <div id="mouth-enzyme-box" class="bg-amber-50 p-5 rounded-3xl border-2 border-amber-200 opacity-50 pointer-events-none transition-all">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="bg-amber-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">2</span>
+                                <h3 class="font-game font-bold text-lg text-slate-800">Aktifkan Kelenjar Ludah</h3>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 mb-3">
+                                Kelenjar parotis, sublingualis, dan submandibularis menghasilkan saliva. Pilih enzim yang berfungsi memecah <strong>amilum (polisakarida) menjadi maltosa</strong>:
+                            </p>
+                            <div class="grid grid-cols-1 gap-2">
+                                <button onclick="checkMouthEnzyme('pepsin')" class="btn-game text-left px-4 py-2.5 rounded-xl bg-white border-2 border-amber-200 hover:border-amber-500 font-semibold text-sm flex justify-between items-center">
+                                    <span>🧪 Enzim Pepsin</span>
+                                    <span class="text-xs text-slate-400">Pilih</span>
+                                </button>
+                                <button onclick="checkMouthEnzyme('ptialin')" class="btn-game text-left px-4 py-2.5 rounded-xl bg-white border-2 border-amber-200 hover:border-amber-500 font-semibold text-sm flex justify-between items-center">
+                                    <span>💧 Enzim Ptialin (Amilase Saliva)</span>
+                                    <span class="text-xs text-slate-400">Pilih</span>
+                                </button>
+                                <button onclick="checkMouthEnzyme('lipase')" class="btn-game text-left px-4 py-2.5 rounded-xl bg-white border-2 border-amber-200 hover:border-amber-500 font-semibold text-sm flex justify-between items-center">
+                                    <span>🫧 Enzim Lipase Pankreas</span>
+                                    <span class="text-xs text-slate-400">Pilih</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Langkah 1C: Menelan Melewati Faring & Epiglotis -->
+                        <div id="mouth-swallow-box" class="hidden bg-emerald-50 p-5 rounded-3xl border-2 border-emerald-300">
+                            <h3 class="font-game font-bold text-lg text-emerald-800 mb-1">✅ Bolus Siap Ditelan!</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 mb-3">
+                                Saat menelan melewati faring, katup <strong>Epiglotis</strong> akan menutup saluran napas (trakea) agar bolus masuk ke kerongkongan (esofagus) lewat gerak <em>peristaltik</em>.
+                            </p>
+                            <button onclick="goToZone(2)" class="btn-game w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-game font-bold">
+                                Telan Bolus Menuju Lambung ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ***************************************************************
+                 ZONA 2: LAMBUNG (PUZZLE PENCOCOKAN GETAH LAMBUNG)
+                 *************************************************************** -->
+            <section id="screen-zone-2" class="hidden bg-white rounded-3xl shadow-xl border-2 border-amber-200 p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">Zona 2 • Ruang Asam</span>
+                        <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-800 mt-1">Lambung (Ventrikulus)</h2>
+                    </div>
+                    <div class="text-right text-xs text-slate-500 max-w-xs">
+                        <strong>Misi:</strong> Pasangkan 3 komponen getah lambung dengan fungsinya agar bolus berubah menjadi bubur <em>Kimus</em>!
+                    </div>
+                </div>
+
+                <!-- Petunjuk Interaksi -->
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-5 flex items-center gap-3 text-xs sm:text-sm text-amber-900">
+                    <span class="text-xl">💡</span>
+                    <span><strong>Cara Bermain:</strong> Klik satu kartu <strong>Zat/Enzim (Kiri)</strong>, lalu klik kartu <strong>Fungsi yang Tepat (Kanan)</strong> untuk memasangkannya!</span>
+                </div>
+
+                <!-- Area Puzzle Pencocokan 2 Kolom -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                    <!-- Kolom Kiri: Zat / Enzim Lambung -->
+                    <div class="space-y-3">
+                        <h3 class="font-game font-bold text-slate-700 text-sm uppercase tracking-wider text-center">Komponen Getah Lambung</h3>
+                        
+                        <div id="left-hcl" onclick="selectStomachItem('left', 'hcl')"
+                            class="match-card cursor-pointer p-4 rounded-2xl border-2 border-slate-200 bg-white shadow-xs flex items-center gap-3">
+                            <span class="text-2xl">🧪</span>
+                            <div>
+                                <div class="font-game font-bold text-slate-800">Asam Klorida (HCl)</div>
+                                <div class="text-xs text-slate-500">Dihasilkan sel parietal (pH 1,5 - 3,5)</div>
+                            </div>
+                        </div>
+
+                        <div id="left-pepsin" onclick="selectStomachItem('left', 'pepsin')"
+                            class="match-card cursor-pointer p-4 rounded-2xl border-2 border-slate-200 bg-white shadow-xs flex items-center gap-3">
+                            <span class="text-2xl">🧬</span>
+                            <div>
+                                <div class="font-game font-bold text-slate-800">Enzim Pepsin</div>
+                                <div class="text-xs text-slate-500">Diaktifkan dari pepsinogen oleh HCl</div>
+                            </div>
+                        </div>
+
+                        <div id="left-renin" onclick="selectStomachItem('left', 'renin')"
+                            class="match-card cursor-pointer p-4 rounded-2xl border-2 border-slate-200 bg-white shadow-xs flex items-center gap-3">
+                            <span class="text-2xl">🥛</span>
+                            <div>
+                                <div class="font-game font-bold text-slate-800">Enzim Renin</div>
+                                <div class="text-xs text-slate-500">Diproduksi sel chief lambung</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Fungsi Biologis (Diacak) -->
+                    <div class="space-y-3">
+                        <h3 class="font-game font-bold text-slate-700 text-sm uppercase tracking-wider text-center">Fungsi Pencernaan</h3>
+
+                        <div id="right-pepsin" onclick="selectStomachItem('right', 'pepsin')"
+                            class="match-card cursor-pointer p-4 rounded-2xl border-2 border-slate-200 bg-white shadow-xs">
+                            <div class="font-semibold text-sm text-slate-700">
+                                Menghidrolisis molekul <strong>protein</strong> menjadi rantai peptida pendek (<strong>pepton</strong>).
+                            </div>
+                        </div>
+
+                        <div id="right-renin" onclick="selectStomachItem('right', 'renin')"
+                            class="match-card cursor-pointer p-4 rounded-2xl border-2 border-slate-200 bg-white shadow-xs">
+                            <div class="font-semibold text-sm text-slate-700">
+                                Mengendapkan protein susu (<strong>kaseinogen menjadi kasein</strong>) dengan bantuan ion kalsium.
+                            </div>
+                        </div>
+
+                        <div id="right-hcl" onclick="selectStomachItem('right', 'hcl')"
+                            class="match-card cursor-pointer p-4 rounded-2xl border-2 border-slate-200 bg-white shadow-xs">
+                            <div class="font-semibold text-sm text-slate-700">
+                                Membunuh mikroorganisme patogen yang terbawa makanan & mengaktifkan <strong>pepsinogen</strong>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Progres Zona 2 -->
+                <div class="mt-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div class="text-sm font-bold text-slate-700">
+                        Pasangan Terhubung: <span id="stomach-match-count" class="text-amber-600">0 / 3</span>
+                    </div>
+                    <button id="btn-to-zone-3" disabled onclick="goToZone(3)"
+                        class="btn-game px-6 py-2.5 rounded-xl font-game font-bold text-white bg-slate-300 cursor-not-allowed transition-all">
+                        Lanjut ke Usus Halus ➔
+                    </button>
+                </div>
+            </section>
+
+            <!-- ***************************************************************
+                 ZONA 3: USUS HALUS (EKSPLORASI 3 BAGIAN & PENYERAPAN SARI)
+                 *************************************************************** -->
+            <section id="screen-zone-3" class="hidden bg-white rounded-3xl shadow-xl border-2 border-emerald-200 p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Zona 3 • Pusat Penyerapan</span>
+                        <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-800 mt-1">Usus Halus (Intestinum Tenue)</h2>
+                    </div>
+                    <div class="text-right text-xs text-slate-500 max-w-xs">
+                        <strong>Misi:</strong> Jelajahi 3 segmen usus halus (Duodenum, Jejunum, Ileum) untuk menyelesaikan pencernaan & absorpsi!
+                    </div>
+                </div>
+
+                <!-- Tab Navigasi Eksplorasi Segmen Usus Halus -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+                    <button id="tab-duodenum" onclick="switchIntestineSegment('duodenum')"
+                        class="p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left transition">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-emerald-700">Segmen 1</span>
+                            <span id="badge-duodenum" class="text-xs">⏳</span>
+                        </div>
+                        <div class="font-game font-bold text-sm sm:text-base text-slate-800">Duodenum</div>
+                        <div class="text-[11px] text-slate-500 hidden sm:block">Usus 12 Jari</div>
+                    </button>
+
+                    <button id="tab-jejunum" onclick="switchIntestineSegment('jejunum')"
+                        class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition hover:border-emerald-300">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">Segmen 2</span>
+                            <span id="badge-jejunum" class="text-xs">⏳</span>
+                        </div>
+                        <div class="font-game font-bold text-sm sm:text-base text-slate-800">Jejunum</div>
+                        <div class="text-[11px] text-slate-500 hidden sm:block">Usus Kosong</div>
+                    </button>
+
+                    <button id="tab-ileum" onclick="switchIntestineSegment('ileum')"
+                        class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition hover:border-emerald-300">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">Segmen 3</span>
+                            <span id="badge-ileum" class="text-xs">⏳</span>
+                        </div>
+                        <div class="font-game font-bold text-sm sm:text-base text-slate-800">Ileum</div>
+                        <div class="text-[11px] text-slate-500 hidden sm:block">Usus Penyerapan</div>
+                    </button>
+                </div>
+
+                <!-- Konten Dinamis Setiap Segmen Usus Halus -->
+                <div id="intestine-content" class="bg-emerald-50/60 border-2 border-emerald-200 rounded-3xl p-5 sm:p-6">
+                    <!-- Diisi secara dinamis oleh JavaScript -->
+                </div>
+
+                <!-- Tombol Lanjut ke Zona 4 -->
+                <div class="mt-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div class="text-sm font-bold text-slate-700">
+                        Segmen Terselesaikan: <span id="intestine-progress-text" class="text-emerald-600">0 / 3</span>
+                    </div>
+                    <button id="btn-to-zone-4" disabled onclick="goToZone(4)"
+                        class="btn-game px-6 py-2.5 rounded-xl font-game font-bold text-white bg-slate-300 cursor-not-allowed transition-all">
+                        Lanjut ke Usus Besar & Klinik ➔
+                    </button>
+                </div>
+            </section>
+
+            <!-- ***************************************************************
+                 ZONA 4: USUS BESAR & KLINIK DIAGNOSIS GANGGUAN PENCERNAAN
+                 *************************************************************** -->
+            <section id="screen-zone-4" class="hidden bg-white rounded-3xl shadow-xl border-2 border-indigo-200 p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-3 py-1 rounded-full">Zona 4 • Misi Terakhir</span>
+                        <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-800 mt-1">Usus Besar & Klinik Diagnosis</h2>
+                    </div>
+                    <div class="text-right text-xs text-slate-500 max-w-xs">
+                        <strong>Misi:</strong> Selesaikan kasus darurat gangguan pencernaan dengan mengklik organ yang tepat pada peta anatomi!
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- Peta Anatomi SVG Interaktif (5 Kolom di Desktop) -->
+                    <div class="lg:col-span-5 bg-indigo-50/70 border-2 border-indigo-200 rounded-3xl p-4 flex flex-col items-center">
+                        <div class="text-xs font-bold text-indigo-800 mb-2 uppercase tracking-wider">Peta Anatomi Interaktif (Klik Organ)</div>
+                        
+                        <svg viewBox="0 0 260 340" class="w-full max-w-[240px] h-auto drop-shadow-sm">
+                            <!-- Siluet Tubuh -->
+                            <path d="M 85 15 Q 130 5 175 15 L 210 60 L 225 180 L 205 325 L 55 325 L 35 180 L 50 60 Z" fill="#e0e7ff" stroke="#c7d2fe" stroke-width="3" />
+                            
+                            <!-- 1. Kerongkongan (Esofagus) -->
+                            <path id="svg-esofagus" onclick="selectAnatomyOrgan('esofagus')" class="organ-hotspot"
+                                d="M 123 35 L 137 35 L 137 105 L 123 105 Z" fill="#f472b6" stroke="#be185d" stroke-width="2" />
+                            
+                            <!-- 2. Hati (Hepar) -->
+                            <path id="svg-hati" onclick="selectAnatomyOrgan('hati')" class="organ-hotspot"
+                                d="M 75 105 Q 125 95 140 115 Q 115 140 75 135 Z" fill="#b45309" stroke="#78350f" stroke-width="2" />
+
+                            <!-- 3. Lambung (Ventrikulus) -->
+                            <path id="svg-lambung" onclick="selectAnatomyOrgan('lambung')" class="organ-hotspot"
+                                d="M 132 102 Q 178 102 182 135 Q 180 162 142 158 Q 122 152 128 125 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
+
+                            <!-- 4. Usus Halus (Intestinum Tenue) -->
+                            <rect id="svg-usus_halus" onclick="selectAnatomyOrgan('usus_halus')" class="organ-hotspot"
+                                x="95" y="175" width="70" height="75" rx="22" fill="#fb7185" stroke="#be123c" stroke-width="2" />
+                            <path d="M 105 190 Q 130 182 155 190 M 105 212 Q 130 204 155 212 M 105 234 Q 130 226 155 234" stroke="#ffe4e6" stroke-width="3" fill="none" pointer-events="none" />
+
+                            <!-- 5. Usus Besar (Kolon) -->
+                            <path id="svg-usus_besar" onclick="selectAnatomyOrgan('usus_besar')" class="organ-hotspot"
+                                d="M 76 255 L 76 172 Q 76 158 92 158 L 168 158 Q 184 158 184 172 L 184 255 Q 184 270 168 270 L 138 270 L 138 305 L 122 305 L 122 255 L 165 255 L 165 176 L 95 176 L 95 255 Z"
+                                fill="#34d399" stroke="#047857" stroke-width="2" />
+
+                            <!-- 6. Umbai Cacing (Apendiks) -->
+                            <path id="svg-apendiks" onclick="selectAnatomyOrgan('apendiks')" class="organ-hotspot"
+                                d="M 78 255 Q 65 272 74 285 Q 84 285 88 265 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2" />
+                        </svg>
+
+                        <div id="selected-organ-label" class="mt-3 text-xs font-bold px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-700">
+                            Organ Terpilih: Belum ada (Klik gambar di atas)
+                        </div>
+                    </div>
+
+                    <!-- Panel Studi Kasus Gangguan Pencernaan (7 Kolom di Desktop) -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span id="case-counter" class="bg-rose-100 text-rose-700 font-bold text-xs px-3 py-1 rounded-full">
+                                Kasus Darurat 1 dari 3
+                            </span>
+                            <span class="text-xs font-semibold text-slate-500">Langkah 1: Klik Organ • Langkah 2: Pilih Diagnosis</span>
+                        </div>
+
+                        <!-- Kartu Deskripsi Gejala Pasien -->
+                        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 sm:p-5">
+                            <h3 id="case-title" class="font-game font-bold text-lg text-slate-800 mb-1">Keluhan Pasien #1</h3>
+                            <p id="case-symptoms" class="text-sm text-slate-700 leading-relaxed">
+                                Memuat studi kasus...
+                            </p>
+                        </div>
+
+                        <!-- Pilihan Diagnosis & Penanganan -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                Pilih Nama Gangguan & Penyebab Biologisnya:
+                            </label>
+                            <div id="case-options" class="space-y-2.5">
+                                <!-- Opsi diisi oleh JS -->
+                            </div>
+                        </div>
+
+                        <button onclick="submitDiagnosis()" class="btn-game w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-game font-bold text-base">
+                            🩺 Konfirmasi Diagnosis Medis
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ***************************************************************
+                 LAYAR AKHIR: RAPOR EKSPEDISI & EVALUASI BELAJAR
+                 *************************************************************** -->
+            <section id="screen-end" class="hidden bg-white rounded-3xl shadow-2xl border-2 border-amber-300 p-6 sm:p-8 text-center">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 border-4 border-amber-400 text-4xl mb-3 animate-float">
+                    🏆
+                </div>
+                <span class="block text-xs font-bold uppercase tracking-widest text-amber-600">Ekspedisi Pencernaan Selesai!</span>
+                <h2 id="end-title" class="font-game text-3xl sm:text-4xl font-bold text-slate-800 mt-1 mb-2">
+                    Luar Biasa, Penjelajah!
+                </h2>
+                <p id="end-subtitle" class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-6">
+                    Kamu berhasil menuntaskan seluruh perjalanan sistem pencernaan manusia dan menganalisis gangguan organ dengan baik.
+                </p>
+
+                <!-- Kartu Statistik Rapor -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-6">
+                    <div class="bg-orange-50 border border-orange-200 p-3.5 rounded-2xl">
+                        <div class="text-xs text-slate-500 font-semibold">Nama Siswa</div>
+                        <div id="end-name" class="font-game font-bold text-slate-800 text-base truncate">-</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl">
+                        <div class="text-xs text-slate-500 font-semibold">Skor Akhir</div>
+                        <div id="end-score" class="font-game font-bold text-amber-600 text-xl">0</div>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 p-3.5 rounded-2xl">
+                        <div class="text-xs text-slate-500 font-semibold">Sisa Waktu</div>
+                        <div id="end-time" class="font-game font-bold text-sky-700 text-xl">00:00</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl">
+                        <div class="text-xs text-slate-500 font-semibold">Predikat</div>
+                        <div id="end-grade" class="font-game font-bold text-emerald-700 text-base">Ahli Gizi</div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Materi Biologi Kelas XI -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 max-w-2xl mx-auto text-left mb-6">
+                    <h3 class="font-game font-bold text-base text-slate-800 mb-2 flex items-center gap-2">
+                        <span>📚</span> Ringkasan Capaian Pembelajaran Biologi:
+                    </h3>
+                    <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5 list-disc pl-5">
+                        <li><strong>Mulut:</strong> Pencernaan mekanik oleh gigi & kimiawi amilum oleh enzim <em>ptialin (amilase)</em>.</li>
+                        <li><strong>Lambung:</strong> Sekresi <em>HCl</em> (mengaktifkan pepsinogen & membunuh kuman), <em>pepsin</em> (protein ➔ pepton), dan <em>renin</em> (mengendapkan kasein susu).</li>
+                        <li><strong>Usus Halus:</strong> Pencernaan enzimatik lanjutan di <em>duodenum</em> (getah pankreas & empedu), serta penyerapan sari makanan oleh vili di <em>jejunum</em> dan <em>ileum</em>.</li>
+                        <li><strong>Usus Besar & Gangguan:</strong> Penyerapan air, pembusukan sisa makanan oleh <em>E. coli</em>, serta analisis gangguan seperti <em>gastritis</em>, <em>apendisitis</em>, dan <em>diare/konstipasi</em>.</li>
+                    </ul>
+                </div>
+
+                <button onclick="resetGame()" class="btn-game bg-orange-500 hover:bg-orange-600 text-white font-game font-bold px-8 py-3.5 rounded-2xl text-base inline-flex items-center gap-2">
+                    <span>🔄 Mainkan Ulang Ekspedisi</span>
+                </button>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer Singkat -->
+    <footer class="text-center py-3 text-xs text-slate-500">
+        Media Pembelajaran Interaktif Biologi SMA Kelas XI (Fase F) • Sistem Pencernaan Manusia
+    </footer>
+
+    <!-- =====================================================================
+         JAVASCRIPT LOGIKA GAME, SIMULASI, AUDIO & VALIDASI
+         ===================================================================== -->
+    <script>
+        /* =================================================================
+           1. STATE MANAGEMENT (DATA PERMAINAN)
+           ================================================================= */
+        const gameState = {
+            playerName: '',
+            character: 'roti',
+            score: 0,
+            timeLeft: 300, // 5 menit = 300 detik
+            timerInterval: null,
+            soundEnabled: true,
+            currentZone: 0,
+            feedbackCallback: null,
+
+            // Progres Zona 1 (Mulut)
+            chewCount: 0,
+            maxChew: 8,
+            mouthEnzymeDone: false,
+
+            // Progres Zona 2 (Lambung)
+            selectedLeft: null,
+            selectedRight: null,
+            stomachMatches: 0,
+
+            // Progres Zona 3 (Usus Halus)
+            activeSegment: 'duodenum',
+            segmentsDone: {
+                duodenum: false,
+                jejunum: false,
+                ileum: false
+            },
+
+            // Progres Zona 4 (Klinik Gangguan Pencernaan)
+            currentCaseIndex: 0,
+            selectedOrgan: null,
+            selectedDiagnosisOption: null
+        };
+
+        const characterData = {
+            roti: { name: 'Roti Gandum', emoji: '🍞', bonusText: 'Kaya Amilum' },
+            burger: { name: 'Burger Daging', emoji: '🍔', bonusText: 'Kaya Protein & Lemak' },
+            apel: { name: 'Apel & Sayur', emoji: '🍎', bonusText: 'Kaya Serat & Air' }
+        };
+
+        /* =================================================================
+           2. WEB AUDIO API (EFEK SUARA SINTETIS TANPA FILE EKSTERNAL)
+           ================================================================= */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!gameState.soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(300, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'chew') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(150, now + 0.25);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'win') {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    g.gain.setValueAtTime(0.2, now + idx * 0.12);
+                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.3);
+                    o.start(now + idx * 0.12);
+                    o.stop(now + idx * 0.12 + 0.3);
+                });
+            }
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            document.getElementById('btn-sound').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        }
+
+        /* =================================================================
+           3. SISTEM UMPAN BALIK EDUKATIF (MODAL POP-UP)
+           ================================================================= */
+        function showFeedback(isSuccess, title, text, callback = null) {
+            const modal = document.getElementById('feedback-modal');
+            const card = document.getElementById('feedback-card');
+            const icon = document.getElementById('feedback-icon');
+            const badge = document.getElementById('feedback-badge');
+            const titleEl = document.getElementById('feedback-title');
+            const textEl = document.getElementById('feedback-text');
+            const btn = document.getElementById('feedback-btn');
+
+            gameState.feedbackCallback = callback;
+
+            if (isSuccess) {
+                playSound('success');
+                card.className = 'bg-white rounded-3xl max-w-md w-full p-6 border-4 border-emerald-400 shadow-2xl transform transition-all scale-100';
+                icon.className = 'w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl shrink-0';
+                icon.textContent = '✅';
+                badge.className = 'text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                badge.textContent = 'Analisis Tepat! (+Poin)';
+                btn.className = 'btn-game w-full py-3 rounded-2xl font-game font-bold text-white text-base bg-emerald-600 hover:bg-emerald-700';
+                btn.textContent = 'Mantap, Lanjutkan! ➔';
+            } else {
+                playSound('error');
+                card.className = 'bg-white rounded-3xl max-w-md w-full p-6 border-4 border-rose-400 shadow-2xl transform transition-all scale-100 animate-shake';
+                icon.className = 'w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0';
+                icon.textContent = '🔬';
+                badge.className = 'text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                badge.textContent = 'Cek Konsep Biologi';
+                btn.className = 'btn-game w-full py-3 rounded-2xl font-game font-bold text-white text-base bg-rose-600 hover:bg-rose-700';
+                btn.textContent = 'Coba Lagi';
+            }
+
+            titleEl.textContent = title;
+            textEl.textContent = text;
+            modal.classList.remove('hidden');
+        }
+
+        function closeFeedback() {
+            playSound('click');
+            document.getElementById('feedback-modal').classList.add('hidden');
+            if (typeof gameState.feedbackCallback === 'function') {
+                const cb = gameState.feedbackCallback;
+                gameState.feedbackCallback = null;
+                cb();
+            }
+        }
+
+        function updateScore(points) {
+            gameState.score = Math.max(0, gameState.score + points);
+            document.getElementById('hud-score').textContent = gameState.score;
+        }
+
+        /* =================================================================
+           4. LAYAR AWAL & NAVIGASI ZONA
+           ================================================================= */
+        function selectCharacter(charKey) {
+            playSound('click');
+            gameState.character = charKey;
+
+            document.querySelectorAll('.char-option').forEach(el => {
+                el.className = 'char-option cursor-pointer rounded-2xl border-2 border-slate-200 bg-white p-4 text-center transition-all hover:border-orange-300 hover:shadow-md relative';
+                const badge = el.querySelector('div.absolute');
+                if (badge) badge.remove();
+            });
+
+            const selectedEl = document.getElementById(`char-${charKey}`);
+            selectedEl.className = 'char-option cursor-pointer rounded-2xl border-3 border-orange-500 bg-orange-50/70 p-4 text-center transition-all hover:shadow-md relative';
+            const badge = document.createElement('div');
+            badge.className = 'absolute top-2.5 right-2.5 bg-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full';
+            badge.textContent = 'Dipilih';
+            selectedEl.appendChild(badge);
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('input-player-name').value.trim();
+            const nameError = document.getElementById('name-error');
+
+            if (!nameInput) {
+                playSound('error');
+                nameError.classList.remove('hidden');
+                document.getElementById('input-player-name').focus();
+                return;
+            }
+            nameError.classList.add('hidden');
+            playSound('success');
+
+            gameState.playerName = nameInput;
+            const charInfo = characterData[gameState.character];
+
+            // Set HUD
+            document.getElementById('hud-player-name').textContent = gameState.playerName;
+            document.getElementById('hud-char-icon').textContent = charInfo.emoji;
+            document.getElementById('mouth-food-emoji').textContent = charInfo.emoji;
+
+            document.getElementById('game-hud').classList.remove('hidden');
+            startTimer();
+            goToZone(1);
+        }
+
+        function startTimer() {
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                const mins = String(Math.floor(gameState.timeLeft / 60)).padStart(2, '0');
+                const secs = String(gameState.timeLeft % 60).padStart(2, '0');
+                document.getElementById('hud-timer').textContent = `${mins}:${secs}`;
+
+                if (gameState.timeLeft <= 60) {
+                    document.getElementById('timer-box').classList.replace('bg-sky-100', 'bg-rose-100');
+                    document.getElementById('timer-box').classList.replace('border-sky-300', 'border-rose-300');
+                    document.getElementById('hud-timer').classList.replace('text-sky-800', 'text-rose-700');
+                }
+
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    finishGame(true);
+                }
+            }, 1000);
+        }
+
+        function goToZone(zoneNumber) {
+            playSound('click');
+            gameState.currentZone = zoneNumber;
+
+            // Sembunyikan semua layar
+            ['screen-start', 'screen-zone-1', 'screen-zone-2', 'screen-zone-3', 'screen-zone-4', 'screen-end'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            // Tampilkan layar zona aktif
+            document.getElementById(`screen-zone-${zoneNumber}`).classList.remove('hidden');
+
+            // Update indikator step di HUD
+            for (let i = 1; i <= 4; i++) {
+                const stepEl = document.getElementById(`step-${i}`);
+                if (i < zoneNumber) {
+                    stepEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-white transition-all';
+                } else if (i === zoneNumber) {
+                    stepEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-500 text-white transition-all';
+                } else {
+                    stepEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold text-slate-500 transition-all';
+                }
+            }
+            document.getElementById('mobile-progress-bar').style.width = `${zoneNumber * 25}%`;
+
+            // Inisialisasi khusus per zona
+            if (zoneNumber === 3) {
+                switchIntestineSegment('duodenum');
+            } else if (zoneNumber === 4) {
+                loadClinicalCase(0);
+            }
+        }
+
+        /* =================================================================
+           5. LOGIKA ZONA 1: RONGGA MULUT (SIMULASI MENGUNYAH & PTIALIN)
+           ================================================================= */
+        function chewFood() {
+            if (gameState.chewCount >= gameState.maxChew) return;
+
+            playSound('chew');
+            gameState.chewCount++;
+
+            // Animasi rahang menggigit
+            const svg = document.getElementById('mouth-svg');
+            svg.classList.remove('chomp-active');
+            void svg.offsetWidth; // Trigger reflow agar animasi dapat diulang
+            svg.classList.add('chomp-active');
+
+            // Perkecil ukuran makanan secara bertahap menjadi bolus
+            const progress = Math.round((gameState.chewCount / gameState.maxChew) * 100);
+            const scale = 1 - (gameState.chewCount / gameState.maxChew) * 0.45;
+            document.getElementById('food-bolus-group').setAttribute('transform', `translate(130, 102) scale(${scale.toFixed(2)})`);
+
+            document.getElementById('chew-percent').textContent = `${progress}%`;
+            document.getElementById('chew-bar').style.width = `${progress}%`;
+            document.getElementById('btn-chew').innerHTML = `<span>🦷 Mengunyah... (${gameState.chewCount}/${gameState.maxChew})</span>`;
+
+            if (gameState.chewCount >= gameState.maxChew) {
+                updateScore(50);
+                document.getElementById('btn-chew').innerHTML = `<span>✅ Pencernaan Mekanik Selesai!</span>`;
+                document.getElementById('btn-chew').classList.replace('bg-rose-600', 'bg-emerald-600');
+                document.getElementById('btn-chew').disabled = true;
+
+                // Buka kunci langkah enzim saliva
+                const enzymeBox = document.getElementById('mouth-enzyme-box');
+                enzymeBox.classList.remove('opacity-50', 'pointer-events-none');
+                enzymeBox.classList.add('ring-2', 'ring-amber-400');
+            }
+        }
+
+        function checkMouthEnzyme(choice) {
+            if (gameState.mouthEnzymeDone) return;
+
+            if (choice === 'ptialin') {
+                gameState.mouthEnzymeDone = true;
+                updateScore(100);
+                showFeedback(
+                    true,
+                    'Enzim Ptialin (Amilase) Aktif!',
+                    'Tepat sekali! Kelenjar ludah mensekresikan enzim ptialin (amilase saliva) yang bekerja pada pH netral (± 6,8 - 7) untuk menghidrolisis amilum (polisakarida) menjadi disakarida (maltosa).',
+                    () => {
+                        document.getElementById('mouth-enzyme-box').classList.add('hidden');
+                        document.getElementById('mouth-swallow-box').classList.remove('hidden');
+                    }
+                );
+            } else if (choice === 'pepsin') {
+                updateScore(-15);
+                showFeedback(
+                    false,
+                    'Bukan Enzim Pepsin',
+                    'Enzim pepsin bekerja memecah protein menjadi pepton, dan hanya aktif dalam suasana sangat asam di dalam lambung, bukan di rongga mulut.'
+                );
+            } else {
+                updateScore(-15);
+                showFeedback(
+                    false,
+                    'Bukan Enzim Lipase Pankreas',
+                    'Lipase pankreas disekresikan menuju duodenum (usus dua belas jari) untuk memecah trigliserida (lemak) menjadi asam lemak dan gliserol.'
+                );
+            }
+        }
+
+        /* =================================================================
+           6. LOGIKA ZONA 2: LAMBUNG (PUZZLE PENCOCOKAN GETAH LAMBUNG)
+           ================================================================= */
+        function selectStomachItem(side, id) {
+            const el = document.getElementById(`${side}-${id}`);
+            if (el.classList.contains('matched')) return;
+
+            playSound('click');
+
+            // Hapus seleksi sebelumnya di sisi yang sama
+            document.querySelectorAll(`[id^="${side}-"]`).forEach(card => {
+                card.classList.remove('selected');
+            });
+
+            el.classList.add('selected');
+            if (side === 'left') gameState.selectedLeft = id;
+            if (side === 'right') gameState.selectedRight = id;
+
+            // Jika kedua sisi sudah dipilih, cek kecocokan
+            if (gameState.selectedLeft && gameState.selectedRight) {
+                const leftId = gameState.selectedLeft;
+                const rightId = gameState.selectedRight;
+
+                const leftEl = document.getElementById(`left-${leftId}`);
+                const rightEl = document.getElementById(`right-${rightId}`);
+
+                if (leftId === rightId) {
+                    // Cocok!
+                    leftEl.classList.remove('selected');
+                    rightEl.classList.remove('selected');
+                    leftEl.classList.add('matched');
+                    rightEl.classList.add('matched');
+
+                    gameState.stomachMatches++;
+                    updateScore(75);
+                    document.getElementById('stomach-match-count').textContent = `${gameState.stomachMatches} / 3`;
+
+                    const explanations = {
+                        hcl: 'Asam Klorida (HCl) menciptakan suasana asam (pH ± 2) yang membunuh bakteri patogen dan mengubah pepsinogen inaktif menjadi enzim pepsin aktif.',
+                        pepsin: 'Enzim pepsin memecah ikatan peptida pada molekul protein menjadi molekul yang lebih sederhana yaitu pepton.',
+                        renin: 'Enzim renin menggumpalkan protein susu (kaseinogen menjadi kasein) agar tidak cepat melewati lambung dan dapat dicerna lebih lanjut.'
+                    };
+
+                    showFeedback(true, 'Pasangan Komponen Lambung Tepat!', explanations[leftId], () => {
+                        if (gameState.stomachMatches === 3) {
+                            const nextBtn = document.getElementById('btn-to-zone-3');
+                            nextBtn.disabled = false;
+                            nextBtn.className = 'btn-game px-6 py-2.5 rounded-xl font-game font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all';
+                        }
+                    });
+                } else {
+                    // Tidak cocok
+                    updateScore(-15);
+                    leftEl.classList.add('animate-shake');
+                    rightEl.classList.add('animate-shake');
+                    setTimeout(() => {
+                        leftEl.classList.remove('selected', 'animate-shake');
+                        rightEl.classList.remove('selected', 'animate-shake');
+                    }, 400);
+
+                    showFeedback(
+                        false,
+                        'Pasangan Belum Tepat',
+                        'Perhatikan kembali peran spesifik HCl (pengasam & aktivator), Pepsin (pemecah protein), dan Renin (penggumpal protein susu).'
+                    );
+                }
+
+                gameState.selectedLeft = null;
+                gameState.selectedRight = null;
+            }
+        }
+
+        /* =================================================================
+           7. LOGIKA ZONA 3: USUS HALUS (EKSPLORASI DUODENUM, JEJUNUM, ILEUM)
+           ================================================================= */
+        const intestineData = {
+            duodenum: {
+                title: '1. Duodenum (Usus Dua Belas Jari)',
+                desc: 'Kimus yang bersifat asam masuk ke duodenum. Pankreas dan kantung empedu menyalurkan sekretnya ke sini. Manakah fungsi utama cairan empedu (garam empedu) yang dihasilkan oleh hati?',
+                options: [
+                    {
+                        id: 'emulsi',
+                        text: 'Mengemulsikan lemak menjadi butiran halus (emulsi lemak) agar mudah dipecah lipase',
+                        correct: true,
+                        feedback: 'Benar! Cairan empedu tidak mengandung enzim pencernaan, melainkan garam empedu yang menurunkan tegangan permukaan lemak sehingga membentuk emulsi lemak.'
+                    },
+                    {
+                        id: 'maltosa',
+                        text: 'Mengubah maltosa menjadi dua molekul glukosa secara langsung',
+                        correct: false,
+                        feedback: 'Kurang tepat. Pemecahan maltosa menjadi glukosa dilakukan oleh enzim maltase yang dihasilkan oleh dinding usus halus (sukus enterikus).'
+                    },
+                    {
+                        id: 'selulosa',
+                        text: 'Mencerna serat selulosa tumbuhan menjadi glukosa bebas',
+                        correct: false,
+                        feedback: 'Kurang tepat. Manusia tidak memiliki enzim selulase untuk mencerna selulosa; serat tetap utuh dan membantu pembentukan feses di usus besar.'
+                    }
+                ]
+            },
+            jejunum: {
+                title: '2. Jejunum (Usus Kosong)',
+                desc: 'Di jejunum, pencernaan kimiawi mencapai tahap akhir sebelum penyerapan maksimal. Kelenjar dinding usus menghasilkan enzim sakarase, maltase, laktase, dan erepsin. Apa produk akhir dari pencernaan protein oleh erepsin?',
+                options: [
+                    {
+                        id: 'gliserol',
+                        text: 'Asam lemak dan gliserol',
+                        correct: false,
+                        feedback: 'Asam lemak dan gliserol adalah hasil akhir pencernaan lipid (lemak) oleh enzim lipase.'
+                    },
+                    {
+                        id: 'asam_amino',
+                        text: 'Asam amino yang siap diserap oleh kapiler darah vili usus',
+                        correct: true,
+                        feedback: 'Tepat sekali! Enzim erepsin (peptidase) memecah pepton/peptida pendek menjadi monomer penyusun protein, yaitu asam amino.'
+                    },
+                    {
+                        id: 'fruktosa',
+                        text: 'Glukosa dan fruktosa',
+                        correct: false,
+                        feedback: 'Glukosa dan fruktosa adalah hasil akhir hidrolisis karbohidrat (sukrosa) oleh enzim sukrase.'
+                    }
+                ]
+            },
+            ileum: {
+                title: '3. Ileum (Usus Penyerapan)',
+                desc: 'Permukaan dalam ileum memiliki lipatan melingkar dengan jutaan jonjot usus (vili) dan mikrovili. Sari makanan manakah yang diserap melalui pembuluh kil (lakteal / pembuluh limfa) pada vili?',
+                options: [
+                    {
+                        id: 'glukosa_aa',
+                        text: 'Glukosa, asam amino, vitamin larut air (B dan C), serta mineral',
+                        correct: false,
+                        feedback: 'Glukosa, asam amino, vitamin B & C diserap langsung masuk ke kapiler darah pada vili, lalu menuju hati melalui vena porta hepatika.'
+                    },
+                    {
+                        id: 'lemak_adeK',
+                        text: 'Asam lemak, gliserol (kilomikron), serta vitamin larut lemak (A, D, E, K)',
+                        correct: true,
+                        feedback: 'Sempurna! Hasil pencernaan lemak dan vitamin A, D, E, K diserap oleh sel epitel vili, dikemas menjadi kilomikron, dan diangkut melalui pembuluh kil (lakteal).'
+                    },
+                    {
+                        id: 'air_garam',
+                        text: 'Air dalam jumlah besar dan sisa selulosa',
+                        correct: false,
+                        feedback: 'Penyerapan air utama dari sisa pencernaan terjadi di usus besar (kolon).'
+                    }
+                ]
+            }
+        };
+
+        function switchIntestineSegment(segKey) {
+            playSound('click');
+            gameState.activeSegment = segKey;
+
+            // Update tampilan tab
+            ['duodenum', 'jejunum', 'ileum'].forEach(key => {
+                const tab = document.getElementById(`tab-${key}`);
+                if (key === segKey) {
+                    tab.className = 'p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left transition shadow-xs';
+                } else {
+                    tab.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition hover:border-emerald-300';
+                }
+            });
+
+            const data = intestineData[segKey];
+            const isDone = gameState.segmentsDone[segKey];
+            const container = document.getElementById('intestine-content');
+
+            let optionsHtml = data.options.map((opt, idx) => `
+                <button onclick="answerIntestine('${segKey}', ${idx})" ${isDone ? 'disabled' : ''}
+                    class="btn-game w-full text-left p-3.5 rounded-2xl border-2 ${isDone && opt.correct ? 'bg-emerald-100 border-emerald-500 text-emerald-900 font-bold' : 'bg-white border-emerald-200 hover:border-emerald-500 text-slate-700 font-medium'} text-xs sm:text-sm transition flex items-center justify-between gap-2">
+                    <span>${opt.text}</span>
+                    <span class="shrink-0 text-xs font-bold ${isDone && opt.correct ? 'text-emerald-700' : 'text-slate-400'}">
+                        ${isDone && opt.correct ? '✅ Terjawab' : 'Pilih'}
+                    </span>
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-game font-bold text-lg sm:text-xl text-emerald-900">${data.title}</h3>
+                    ${isDone ? '<span class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full">Selesai</span>' : ''}
+                </div>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed mb-4">${data.desc}</p>
+                <div class="space-y-2.5">${optionsHtml}</div>
+            `;
+        }
+
+        function answerIntestine(segKey, optionIndex) {
+            if (gameState.segmentsDone[segKey]) return;
+            const option = intestineData[segKey].options[optionIndex];
+
+            if (option.correct) {
+                gameState.segmentsDone[segKey] = true;
+                updateScore(80);
+                document.getElementById(`badge-${segKey}`).textContent = '✅';
+
+                const completedCount = Object.values(gameState.segmentsDone).filter(Boolean).length;
+                document.getElementById('intestine-progress-text').textContent = `${completedCount} / 3`;
+
+                switchIntestineSegment(segKey);
+
+                showFeedback(true, 'Penyerapan & Pencernaan Berhasil!', option.feedback, () => {
+                    if (completedCount === 3) {
+                        const nextBtn = document.getElementById('btn-to-zone-4');
+                        nextBtn.disabled = false;
+                        nextBtn.className = 'btn-game px-6 py-2.5 rounded-xl font-game font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-all';
+                    } else {
+                        // Otomatis pindah ke segmen berikutnya yang belum selesai
+                        const nextSeg = ['duodenum', 'jejunum', 'ileum'].find(k => !gameState.segmentsDone[k]);
+                        if (nextSeg) switchIntestineSegment(nextSeg);
+                    }
+                });
+            } else {
+                updateScore(-15);
+                showFeedback(false, 'Analisis Belum Tepat', option.feedback);
+            }
+        }
+
+        /* =================================================================
+           8. LOGIKA ZONA 4: DIAGNOSIS GANGGUAN PENCERNAAN (SVG INTERAKTIF)
+           ================================================================= */
+        const organNames = {
+            esofagus: 'Kerongkongan (Esofagus)',
+            hati: 'Hati (Hepar)',
+            lambung: 'Lambung (Ventrikulus)',
+            usus_halus: 'Usus Halus (Intestinum Tenue)',
+            usus_besar: 'Usus Besar (Kolon)',
+            apendiks: 'Umbai Cacing (Apendiks)'
+        };
+
+        const clinicalCases = [
+            {
+                title: 'Kasus Darurat #1: Nyeri Perih di Ulu Hati',
+                symptoms: 'Seorang siswa sering melewatkan sarapan dan mengonsumsi makanan terlalu pedas. Ia mengeluh nyeri perih pada perut bagian kiri atas (ulu hati), mual, dan perut kembung akibat iritasi lapisan mukosa oleh asam HCl.',
+                targetOrgan: 'lambung',
+                options: [
+                    {
+                        id: 'gastritis',
+                        label: 'Gastritis (Maag) — Peradangan dinding mukosa lambung akibat sekresi HCl berlebih atau infeksi Helicobacter pylori.',
+                        correct: true
+                    },
+                    {
+                        id: 'hepatitis',
+                        label: 'Hepatitis — Peradangan jaringan hati akibat infeksi virus hepatitis.',
+                        correct: false
+                    },
+                    {
+                        id: 'xerostomia',
+                        label: 'Xerostomia — Gangguan produksi kelenjar ludah sehingga mulut kering.',
+                        correct: false
+                    }
+                ],
+                explanation: 'Diagnosis tepat! Gastritis terjadi ketika lapisan mukus pelindung dinding lambung menipis sehingga asam lambung (HCl) mengiritasi dinding lambung.'
+            },
+            {
+                title: 'Kasus Darurat #2: Nyeri Tajam di Perut Kanan Bawah',
+                symptoms: 'Pasien mengalami nyeri mendadak yang bermula di sekitar pusar lalu berpindah ke perut bagian kanan bawah, disertai demam ringan dan mual. Pemeriksaan menunjukkan penyumbatan dan peradangan pada kantong kecil di pangkal sekum.',
+                targetOrgan: 'apendiks',
+                options: [
+                    {
+                        id: 'konstipasi',
+                        label: 'Konstipasi (Sembelit) — Feses mengeras akibat penyerapan air berlebih di kolon.',
+                        correct: false
+                    },
+                    {
+                        id: 'apendisitis',
+                        label: 'Apendisitis (Radang Usus Buntu) — Peradangan pada umbai cacing akibat infeksi atau penyumbatan sisa makanan.',
+                        correct: true
+                    },
+                    {
+                        id: 'parotitis',
+                        label: 'Parotitis (Gondongan) — Pembengkakan kelenjar ludah parotis.',
+                        correct: false
+                    }
+                ],
+                explanation: 'Luar biasa! Apendisitis adalah peradangan pada apendiks (umbai cacing) yang terletak di bagian pangkal usus besar (sekum) di sisi kanan bawah perut.'
+            },
+            {
+                title: 'Kasus Darurat #3: Feses Encer & Dehidrasi',
+                symptoms: 'Setelah mengonsumsi jajanan yang terkontaminasi bakteri, pasien mengalami buang air besar terus-menerus dengan konsistensi feses cair karena gangguan penyerapan air dan gerak peristaltik yang terlalu cepat.',
+                targetOrgan: 'usus_besar',
+                options: [
+                    {
+                        id: 'diare',
+                        label: 'Diare — Gangguan penyerapan air pada usus besar (kolon) akibat infeksi bakteri/virus atau racun makanan.',
+                        correct: true
+                    },
+                    {
+                        id: 'ulkus',
+                        label: 'Ulkus Peptikum — Luka terbuka pada lapisan dalam lambung.',
+                        correct: false
+                    },
+                    {
+                        id: 'disfagia',
+                        label: 'Disfagia — Kesulitan menelan makanan di kerongkongan.',
+                        correct: false
+                    }
+                ],
+                explanation: 'Tepat sekali! Fungsi utama usus besar (kolon) adalah menyerap kembali air dari sisa pencernaan. Jika kolon teriritasi infeksi, penyerapan air terganggu sehingga terjadi diare.'
+            }
+        ];
+
+        function loadClinicalCase(index) {
+            gameState.currentCaseIndex = index;
+            gameState.selectedOrgan = null;
+            gameState.selectedDiagnosisOption = null;
+
+            // Reset highlight SVG organ
+            document.querySelectorAll('.organ-hotspot').forEach(el => el.classList.remove('organ-selected'));
+            document.getElementById('selected-organ-label').textContent = 'Organ Terpilih: Belum ada (Klik gambar di atas)';
+            document.getElementById('selected-organ-label').className = 'mt-3 text-xs font-bold px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-700';
+
+            const currentCase = clinicalCases[index];
+            document.getElementById('case-counter').textContent = `Kasus Darurat ${index + 1} dari ${clinicalCases.length}`;
+            document.getElementById('case-title').textContent = currentCase.title;
+            document.getElementById('case-symptoms').textContent = currentCase.symptoms;
+
+            const optionsContainer = document.getElementById('case-options');
+            optionsContainer.innerHTML = currentCase.options.map((opt, idx) => `
+                <div id="diag-opt-${idx}" onclick="selectDiagnosisOption(${idx})"
+                    class="diag-card cursor-pointer p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-xs sm:text-sm text-slate-700 transition flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                        ${String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>${opt.label}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectAnatomyOrgan(organKey) {
+            playSound('click');
+            gameState.selectedOrgan = organKey;
+
+            document.querySelectorAll('.organ-hotspot').forEach(el => el.classList.remove('organ-selected'));
+            document.getElementById(`svg-${organKey}`).classList.add('organ-selected');
+
+            const labelEl = document.getElementById('selected-organ-label');
+            labelEl.textContent = `Organ Terpilih: ${organNames[organKey]}`;
+            labelEl.className = 'mt-3 text-xs font-bold px-3 py-1.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800';
+        }
+
+        function selectDiagnosisOption(idx) {
+            playSound('click');
+            gameState.selectedDiagnosisOption = idx;
+
+            document.querySelectorAll('.diag-card').forEach(el => {
+                el.classList.remove('border-indigo-600', 'bg-indigo-50', 'font-semibold');
+                el.classList.add('border-slate-200', 'bg-white');
+            });
+
+            const activeEl = document.getElementById(`diag-opt-${idx}`);
+            activeEl.classList.remove('border-slate-200', 'bg-white');
+            activeEl.classList.add('border-indigo-600', 'bg-indigo-50', 'font-semibold');
+        }
+
+        function submitDiagnosis() {
+            const currentCase = clinicalCases[gameState.currentCaseIndex];
+
+            if (!gameState.selectedOrgan) {
+                playSound('error');
+                showFeedback(false, 'Organ Belum Dipilih!', 'Silakan klik terlebih dahulu gambar organ yang mengalami gangguan pada peta anatomi di sebelah kiri.');
+                return;
+            }
+
+            if (gameState.selectedDiagnosisOption === null) {
+                playSound('error');
+                showFeedback(false, 'Diagnosis Belum Dipilih!', 'Pilih salah satu nama gangguan pencernaan yang sesuai dengan gejala pasien.');
+                return;
+            }
+
+            const chosenOption = currentCase.options[gameState.selectedDiagnosisOption];
+            const isOrganCorrect = gameState.selectedOrgan === currentCase.targetOrgan;
+            const isDiagCorrect = chosenOption.correct;
+
+            if (isOrganCorrect && isDiagCorrect) {
+                updateScore(100);
+                showFeedback(true, 'Diagnosis Medis Akurat!', currentCase.explanation, () => {
+                    if (gameState.currentCaseIndex + 1 < clinicalCases.length) {
+                        loadClinicalCase(gameState.currentCaseIndex + 1);
+                    } else {
+                        finishGame(false);
+                    }
+                });
+            } else if (!isOrganCorrect && isDiagCorrect) {
+                updateScore(-15);
+                showFeedback(
+                    false,
+                    'Diagnosis Benar, Tapi Organ Salah!',
+                    `Nama gangguan sudah tepat, namun organ yang kamu klik adalah ${organNames[gameState.selectedOrgan]}. Coba klik organ ${organNames[currentCase.targetOrgan]} pada gambar anatomi.`
+                );
+            } else if (isOrganCorrect && !isDiagCorrect) {
+                updateScore(-15);
+                showFeedback(
+                    false,
+                    'Organ Tepat, Tapi Diagnosis Keliru!',
+                    `Lokasi organ (${organNames[currentCase.targetOrgan]}) sudah benar! Namun, perhatikan kembali gejala pasien untuk memilih nama penyakit yang sesuai.`
+                );
+            } else {
+                updateScore(-20);
+                showFeedback(
+                    false,
+                    'Organ & Diagnosis Belum Tepat',
+                    'Baca kembali gejala klinis pasien dengan teliti, lalu cocokkan dengan organ pencernaan yang berperan pada fungsi tersebut.'
+                );
+            }
+        }
+
+        /* =================================================================
+           9. LAYAR AKHIR (RAPOR EKSPEDISI) & RESET GAME
+           ================================================================= */
+        function finishGame(isTimeout) {
+            clearInterval(gameState.timerInterval);
+            playSound('win');
+
+            // Bonus skor dari sisa waktu
+            const timeBonus = Math.floor(gameState.timeLeft / 5);
+            updateScore(timeBonus);
+
+            ['screen-start', 'screen-zone-1', 'screen-zone-2', 'screen-zone-3', 'screen-zone-4'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById('game-hud').classList.add('hidden');
+            document.getElementById('screen-end').classList.remove('hidden');
+
+            const mins = String(Math.floor(gameState.timeLeft / 60)).padStart(2, '0');
+            const secs = String(gameState.timeLeft % 60).padStart(2, '0');
+
+            document.getElementById('end-name').textContent = gameState.playerName;
+            document.getElementById('end-score').textContent = `${gameState.score} Poin`;
+            document.getElementById('end-time').textContent = isTimeout ? 'Waktu Habis' : `${mins}:${secs}`;
+
+            // Penentuan Predikat
+            let grade = 'Penjelajah Pemula';
+            if (gameState.score >= 600) grade = 'Profesor Pencernaan 🎓';
+            else if (gameState.score >= 450) grade = 'Ahli Nutrisi & Enzim 🌟';
+            else if (gameState.score >= 300) grade = 'Penjelajah Tangguh 👍';
+
+            document.getElementById('end-grade').textContent = grade;
+            if (isTimeout) {
+                document.getElementById('end-title').textContent = 'Waktu Ekspedisi Habis!';
+                document.getElementById('end-subtitle').textContent = 'Jangan menyerah! Kamu tetap mendapatkan poin dari perjalananmu. Coba lagi untuk menuntaskan semua organ.';
+            }
+        }
+
+        function resetGame() {
+            playSound('click');
+            // Reset state ke awal
+            gameState.score = 0;
+            gameState.timeLeft = 300;
+            gameState.chewCount = 0;
+            gameState.mouthEnzymeDone = false;
+            gameState.selectedLeft = null;
+            gameState.selectedRight = null;
+            gameState.stomachMatches = 0;
+            gameState.segmentsDone = { duodenum: false, jejunum: false, ileum: false };
+            gameState.currentCaseIndex = 0;
+            gameState.selectedOrgan = null;
+            gameState.selectedDiagnosisOption = null;
+
+            // Reset UI HUD
+            document.getElementById('hud-score').textContent = '0';
+            document.getElementById('hud-timer').textContent = '05:00';
+            document.getElementById('timer-box').className = 'bg-sky-100 border border-sky-300 px-3 py-1 rounded-xl flex items-center gap-1.5';
+            document.getElementById('hud-timer').className = 'font-game font-bold text-sky-800 text-sm sm:text-base';
+
+            // Reset UI Zona 1
+            document.getElementById('food-bolus-group').setAttribute('transform', 'translate(130, 102) scale(1)');
+            document.getElementById('chew-percent').textContent = '0%';
+            document.getElementById('chew-bar').style.width = '0%';
+            const btnChew = document.getElementById('btn-chew');
+            btnChew.disabled = false;
+            btnChew.className = 'btn-game mt-4 bg-rose-600 hover:bg-rose-700 text-white font-game font-bold px-6 py-3 rounded-2xl w-full flex items-center justify-center gap-2';
+            btnChew.innerHTML = '<span>🦷 Klik Berulang untuk Mengunyah! (0/8)</span>';
+
+            const enzymeBox = document.getElementById('mouth-enzyme-box');
+            enzymeBox.classList.remove('hidden', 'ring-2', 'ring-amber-400');
+            enzymeBox.classList.add('opacity-50', 'pointer-events-none');
+            document.getElementById('mouth-swallow-box').classList.add('hidden');
+
+            // Reset UI Zona 2
+            document.querySelectorAll('.match-card').forEach(el => el.classList.remove('matched', 'selected'));
+            document.getElementById('stomach-match-count').textContent = '0 / 3';
+            const btnZ3 = document.getElementById('btn-to-zone-3');
+            btnZ3.disabled = true;
+            btnZ3.className = 'btn-game px-6 py-2.5 rounded-xl font-game font-bold text-white bg-slate-300 cursor-not-allowed transition-all';
+
+            // Reset UI Zona 3
+            ['duodenum', 'jejunum', 'ileum'].forEach(k => {
+                document.getElementById(`badge-${k}`).textContent = '⏳';
+            });
+            document.getElementById('intestine-progress-text').textContent = '0 / 3';
+            const btnZ4 = document.getElementById('btn-to-zone-4');
+            btnZ4.disabled = true;
+            btnZ4.className = 'btn-game px-6 py-2.5 rounded-xl font-game font-bold text-white bg-slate-300 cursor-not-allowed transition-all';
+
+            // Kembali ke layar awal
+            document.getElementById('screen-end').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
